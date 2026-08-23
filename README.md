@@ -1,5 +1,4 @@
-# Study Assistant — Sprint 2 complete
-
+# Study Assistant 
 A RAG-powered study assistant: upload your own lecture notes or slides,
 chat with them, every answer cited to the source page. This is Project
 1 of a three-project AI engineering plan for the school year.
