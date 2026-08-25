@@ -1,8 +1,4 @@
-"""
-Mirrors frontend/src/types/document.ts. The two aren't generated from a
-shared source yet — worth revisiting with an OpenAPI-to-TS generator if
-keeping them in sync by hand gets error-prone.
-"""
+"""Mirrors frontend/src/types/document.ts."""
 
 from datetime import datetime
 from enum import Enum
@@ -51,4 +47,6 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     cited_chunk_ids: list[str]
-    provider: str  # which free-tier LLM actually served this — useful to log
+    cited_pages: list[int]
+    provider: str
+    cached: bool = False

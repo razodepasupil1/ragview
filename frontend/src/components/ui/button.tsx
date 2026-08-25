@@ -12,11 +12,6 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   ghost: "bg-transparent text-neutral-700 hover:bg-neutral-100",
 };
 
-/**
- * Base button used across the app. Add new variants here rather than
- * one-off className overrides at call sites — that's the "no duplicated
- * logic" rule from the project spec in practice.
- */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = "primary", className = "", disabled, ...props }, ref) => (
     <button

@@ -1,17 +1,8 @@
-/**
- * Core domain types for the study assistant.
- * Keep these in sync with backend/app/models/schemas.py — the two aren't
- * generated from a shared source yet, which is fine at this scale, but is
- * worth revisiting (e.g. with a shared OpenAPI spec) if the project grows.
- */
-
 export type DocumentStatus = "uploading" | "processing" | "ready" | "failed";
-
 export type SupportedFormat = "pdf" | "pptx" | "docx" | "txt" | "md";
 
 export interface StudyDocument {
   id: string;
-  ownerId: string;
   fileName: string;
   format: SupportedFormat;
   status: DocumentStatus;
@@ -24,7 +15,6 @@ export interface DocumentChunk {
   documentId: string;
   content: string;
   pageNumber: number | null;
-  /** Set once Sprint 2's embedding step runs. */
   embedding: number[] | null;
 }
 
@@ -34,9 +24,9 @@ export interface ChatMessage {
   id: string;
   role: ChatRole;
   content: string;
-  /** Chunk IDs this answer cited — powers the "source page" links. */
-  citedChunkIds: string[];
-  createdAt: string;
+  citedPages: number[];
+  provider?: string;
+  isStreaming?: boolean;
 }
 
 export interface QuizQuestion {
@@ -45,4 +35,16 @@ export interface QuizQuestion {
   choices: string[];
   correctIndex: number;
   sourceChunkId: string;
+}
+
+// Raw shapes as the FastAPI backend actually returns them (snake_case) —
+// kept separate from the camelCase types above so the mapping from one
+// to the other happens in exactly one place (lib/api.ts).
+export interface ApiDocument {
+  id: string;
+  file_name: string;
+  format: SupportedFormat;
+  status: DocumentStatus;
+  page_count: number | null;
+  created_at: string;
 }

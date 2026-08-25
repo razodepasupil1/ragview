@@ -19,12 +19,11 @@
 | `interfaces/` | Reserved for contracts distinct from data types, if the project grows enough to need the split |
 | `constants/` | App-wide constants — no magic numbers scattered elsewhere |
 | `utils/` | Pure utility functions |
-| `proxy.ts` | Next.js 16's request-interception entry point (renamed from `middleware.ts` — the old name now warns as deprecated). Has to live at `src/` root, not in a folder, which is the one place this scaffold departs from the original folder spec. |
+| `proxy.ts` | Next.js 16's request-interception entry point (renamed from `middleware.ts` — the old name now warns as deprecated). Has to live at `src/` root, not in a folder. |
 
-`features/`, `interfaces/`, `repository/`, and `hooks/` are empty right
-now. They're included because the original spec called for them and
-Sprint 2-4 will need them — an empty folder doesn't need more
-documentation than that.
+`features/`, `interfaces/`, `repository/`, and `hooks/` are still empty
+— included because the original spec called for them and Sprint 3-4
+will need them.
 
 ## backend/app/
 
@@ -32,5 +31,6 @@ documentation than that.
 |---|---|
 | `core/` | App-wide configuration (`config.py`, one `Settings` object instead of scattered `os.getenv()` calls) |
 | `routers/` | FastAPI route handlers, one file per resource |
-| `services/` | Business logic — the RAG pipeline and the LLM provider fallback router |
+| `services/` | Business logic: `extraction.py` (PDF text), `embeddings.py` (local, via fastembed), `vector_store.py` (Supabase pgvector reads/writes), `rag.py` (chunking, prompt construction, citation parsing — the orchestration layer), `llm_router.py` (multi-provider fallback) |
 | `models/` | Pydantic schemas, kept in sync by hand with `frontend/src/types/` |
+| `supabase/` | `schema.sql` — run once on a real Supabase project (tables, the `vector` extension, and the `match_chunks` similarity-search function) |
