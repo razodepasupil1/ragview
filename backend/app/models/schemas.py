@@ -47,4 +47,6 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     cited_chunk_ids: list[str]
+    cited_pages: list[int]
     provider: str
+    cached: bool = False

@@ -3,7 +3,6 @@ export type SupportedFormat = "pdf" | "pptx" | "docx" | "txt" | "md";
 
 export interface StudyDocument {
   id: string;
-  ownerId: string;
   fileName: string;
   format: SupportedFormat;
   status: DocumentStatus;
@@ -25,8 +24,9 @@ export interface ChatMessage {
   id: string;
   role: ChatRole;
   content: string;
-  citedChunkIds: string[];
-  createdAt: string;
+  citedPages: number[];
+  provider?: string;
+  isStreaming?: boolean;
 }
 
 export interface QuizQuestion {
@@ -35,4 +35,16 @@ export interface QuizQuestion {
   choices: string[];
   correctIndex: number;
   sourceChunkId: string;
+}
+
+// Raw shapes as the FastAPI backend actually returns them (snake_case) —
+// kept separate from the camelCase types above so the mapping from one
+// to the other happens in exactly one place (lib/api.ts).
+export interface ApiDocument {
+  id: string;
+  file_name: string;
+  format: SupportedFormat;
+  status: DocumentStatus;
+  page_count: number | null;
+  created_at: string;
 }

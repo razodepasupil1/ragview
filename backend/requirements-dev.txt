@@ -1,0 +1,2 @@
+# Only needed to run the load test, not for the app itself.
+locust==2.46.4
