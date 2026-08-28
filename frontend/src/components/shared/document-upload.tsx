@@ -55,13 +55,11 @@ export function DocumentUpload({ onUploaded }: { onUploaded?: () => void }) {
       </Button>
       {status === "uploading" && (
         <p className="text-xs text-neutral-400">
-          Extracting, chunking, and embedding — this happens inline for now
-          (Sprint 5 moves it to a background job), so a long PDF can take a
-          little while.
+          Extracting...
         </p>
       )}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <p className="text-xs text-neutral-400">PDF only for now — other formats are Sprint 3&#39;s next widening.</p>
+      
     </form>
   );
 }

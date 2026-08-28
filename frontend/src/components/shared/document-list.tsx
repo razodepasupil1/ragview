@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { listDocuments } from "@/lib/api";
+import { Trash2 } from "lucide-react";
+import { deleteDocument, listDocuments } from "@/lib/api";
 import type { StudyDocument } from "@/types/document";
 
 const STATUS_LABEL: Record<StudyDocument["status"], string> = {
@@ -15,6 +16,21 @@ const STATUS_LABEL: Record<StudyDocument["status"], string> = {
 export function DocumentList({ refreshKey }: { refreshKey: number }) {
   const [documents, setDocuments] = useState<StudyDocument[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function handleDelete(documentId: string) {
+    if (!window.confirm("Delete this document?")) return;
+
+    setDeletingId(documentId);
+    try {
+      await deleteDocument(documentId);
+      setDocuments((current) => current.filter((doc) => doc.id !== documentId));
+    } catch {
+      window.alert("Couldn’t delete the document.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +68,8 @@ export function DocumentList({ refreshKey }: { refreshKey: number }) {
   if (state === "error") {
     return (
       <p className="text-sm text-neutral-500">
-        Couldn&apos;t reach the backend. Check that it&apos;s running at the URL in
+        Couldn&apos;t reach the backend. Check that it&apos;s running at the URL
+        in
         <code className="mx-1 rounded bg-neutral-100 px-1">.env.local</code>.
       </p>
     );
@@ -69,14 +86,18 @@ export function DocumentList({ refreshKey }: { refreshKey: number }) {
   return (
     <ul className="flex flex-col gap-2">
       {documents.map((doc) => (
-        <li key={doc.id}>
+        <li
+          key={doc.id}
+          className="flex items-center rounded-md border border-neutral-200 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
+        >
           <Link
             href={`/documents/${doc.id}`}
-            className="flex items-center justify-between rounded-md border border-neutral-200 px-4 py-3
-              text-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50
+            className="flex min-w-0 flex-1 items-center justify-between px-4 py-3 text-sm
               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
-            <span className="truncate font-medium text-neutral-900">{doc.fileName}</span>
+            <span className="truncate font-medium text-neutral-900">
+              {doc.fileName}
+            </span>
             <span
               className={
                 doc.status === "ready"
@@ -86,9 +107,20 @@ export function DocumentList({ refreshKey }: { refreshKey: number }) {
                     : "shrink-0 text-xs text-indigo-600"
               }
             >
-              {STATUS_LABEL[doc.status]}
+              {doc.status !== "ready" && STATUS_LABEL[doc.status]}
             </span>
           </Link>
+          <button
+            type="button"
+            onClick={() => handleDelete(doc.id)}
+            disabled={deletingId === doc.id}
+            aria-label={`Delete ${doc.fileName}`}
+            title="Delete document"
+            className="mr-2 shrink-0 rounded-md p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600
+              disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Trash2 aria-hidden="true" size={17} />
+          </button>
         </li>
       ))}
     </ul>

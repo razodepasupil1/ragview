@@ -6,7 +6,7 @@ from app.core.config import settings
 from app.services.job_queue import dispatch_ingestion
 from app.services.rag import create_document_record
 from app.services.rate_limit import upload_rate_limit
-from app.services.vector_store import get_document, list_documents
+from app.services.vector_store import delete_document, get_document, list_documents
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -26,16 +26,19 @@ async def get_document_by_id(document_id: str, user_id: str = Depends(get_curren
     return doc
 
 
+@router.delete("/{document_id}")
+async def delete_document_by_id(
+    document_id: str, user_id: str = Depends(get_current_user_id)
+) -> dict:
+    if not delete_document(document_id, user_id):
+        raise HTTPException(404, "Document not found")
+    return {"deleted": True}
+
+
 @router.post("")
 async def upload_document(
     file: UploadFile, background_tasks: BackgroundTasks, user_id: str = Depends(upload_rate_limit)
 ) -> dict:
-    """
-    Returns as soon as the record exists — extraction, chunking, and
-    embedding all happen after this response is sent (see job_queue.py).
-    A client should expect status="processing" back, not "ready", and
-    poll GET /documents/{id} (or just re-list) until it flips.
-    """
     extension = (file.filename or "").rsplit(".", 1)[-1].lower()
     if extension not in _SUPPORTED_EXTENSIONS:
         raise HTTPException(400, f"Unsupported format: .{extension} (PDF only until it's widened)")

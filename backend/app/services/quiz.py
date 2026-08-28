@@ -34,12 +34,6 @@ class FlashcardOut(BaseModel):
 class FlashcardsOut(BaseModel):
     flashcards: list[FlashcardOut]
 
-
-# Concatenating every chunk keeps this simple, but risks a very long
-# document blowing past a free-tier provider's per-request token limit —
-# capped here rather than actually chunking-the-chunks, which would be
-# real complexity for a problem that "use a shorter document, for now"
-# solves at zero engineering cost.
 _MAX_CONTEXT_CHARS = 12000
 
 

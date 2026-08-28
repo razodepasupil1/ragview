@@ -81,20 +81,7 @@ async def chat_completion(
 async def stream_chat_completion(
     messages: list[dict], temperature: float = 0.3, result_meta: dict | None = None
 ) -> AsyncIterator[str]:
-    """
-    Yields content deltas as they arrive. If `result_meta` is passed, it's
-    mutated in place with {"provider": name} the moment the first real
-    token arrives — an async generator can't cleanly return a value
-    alongside its yields, so this is the plain way to get the provider
-    name back out to the caller once streaming finishes.
-
-    Fallback only applies *before* the first token of a response has
-    been yielded. Once a provider has started streaming real content to
-    the caller, a mid-stream failure just ends the generator instead of
-    silently retrying on another provider — retrying at that point would
-    either duplicate content the caller already forwarded to the user,
-    or silently drop it, and both are worse than a clean stop.
-    """
+    
     errors: list[str] = []
 
     for provider in _providers():

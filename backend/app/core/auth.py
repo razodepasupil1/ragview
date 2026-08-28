@@ -1,27 +1,26 @@
-"""
-Verifies Supabase-issued JWTs and extracts the caller's user ID. This —
-not the RLS policies in supabase/schema.sql — is what actually stops one
-user from reaching another user's data in this backend, because
-vector_store.py queries with the service role key, which bypasses RLS.
-Every route that touches a specific user's data must depend on
-get_current_user_id and thread the result into vector_store.py's
-owner_id parameters. Forgetting that on a new endpoint is the mistake
-that matters here — not a typo, a real data leak.
 
-Assumes the legacy HS256 shared JWT secret (Project Settings -> API ->
-JWT Settings in the Supabase dashboard) — the default for a project that
-hasn't explicitly migrated to the newer asymmetric JWT Signing Keys
-feature. If you've migrated, this needs to switch to fetching the
-project's JWKS endpoint and verifying with the public key instead; see
-https://supabase.com/docs/guides/auth/jwts for that path. This wasn't
-tested against a real Supabase project in the environment this was
-built in (see the README) — test it against yours before trusting it.
-"""
+import logging
 
 import jwt
 from fastapi import Header, HTTPException
+from jwt import PyJWKClient
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
+
+_jwks_client: PyJWKClient | None = None
+
+
+def _get_jwks_client() -> PyJWKClient:
+    global _jwks_client
+    if _jwks_client is None:
+        jwks_url = (
+    settings.supabase_jwks_url
+    or f"{settings.supabase_url}/auth/v1/.well-known/jwks.json"
+)
+        _jwks_client = PyJWKClient(jwks_url, cache_keys=True, lifespan=600)
+    return _jwks_client
 
 
 class AuthError(HTTPException):
@@ -35,20 +34,40 @@ async def get_current_user_id(authorization: str | None = Header(default=None)) 
 
     token = authorization[len("Bearer "):]
 
-    if not settings.supabase_jwt_secret:
-        # Fails closed, not open — a misconfigured server should refuse
-        # every request rather than silently skip verification.
-        raise AuthError("Server auth is not configured")
+    try:
+        header = jwt.get_unverified_header(token)
+    except jwt.PyJWTError:
+        raise AuthError()
+
+    alg = header.get("alg")
 
     try:
-        payload = jwt.decode(
-            token,
-            settings.supabase_jwt_secret,
-            algorithms=["HS256"],
-            audience="authenticated",
-            options={"require": ["exp", "sub", "aud"]},
-        )
-    except jwt.PyJWTError:
+        if alg == "HS256":
+            if not settings.supabase_jwt_secret:
+                raise AuthError("Server auth is not configured (SUPABASE_JWT_SECRET)")
+            payload = jwt.decode(
+                token,
+                settings.supabase_jwt_secret,
+                algorithms=["HS256"],
+                audience="authenticated",
+                options={"require": ["exp", "sub", "aud"]},
+            )
+        elif alg in ("RS256", "ES256"):
+            if not settings.supabase_url and not settings.supabase_jwks_url:
+                raise AuthError("Server auth is not configured (SUPABASE_URL)")
+            signing_key = _get_jwks_client().get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=[alg],
+                audience="authenticated",
+                options={"require": ["exp", "sub", "aud"]},
+            )
+        else:
+            logger.warning(f"JWT verification failed: unsupported alg {alg!r}")
+            raise AuthError()
+    except jwt.PyJWTError as exc:
+        logger.warning(f"JWT verification failed: {type(exc).__name__}: {exc}")
         raise AuthError()
 
     if payload.get("role") != "authenticated":

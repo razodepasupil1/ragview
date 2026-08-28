@@ -1,11 +1,3 @@
-"""
-Reads and writes against the schema in supabase/schema.sql, using the
-SERVICE ROLE key — which bypasses RLS entirely. That means every
-function here that touches a specific user's data takes an explicit
-owner_id and filters by it in the query itself; that filtering, not the
-RLS policies in schema.sql, is what actually isolates users. See the
-long comment in schema.sql for why both still matter.
-"""
 
 from supabase import Client, create_client
 
@@ -16,17 +8,6 @@ _client: Client | None = None
 
 
 def get_client() -> Client:
-    """
-    Cached as a module-level singleton, created once. The earlier version
-    called create_client() fresh on every single database operation —
-    every insert, every select — which meant recreating the underlying
-    HTTP connection pool from scratch each time instead of reusing one.
-    Found by reviewing this file specifically because of the sprint
-    plan's own warning that a connection pool is usually the first thing
-    to break under load; couldn't be proven with a real load test against
-    an actual Supabase project in this sandbox, but the fix is correct
-    regardless of what a load test would have shown.
-    """
     global _client
     if not settings.supabase_url or not settings.supabase_service_key:
         raise RuntimeError("SUPABASE_URL / SUPABASE_SERVICE_KEY are not set in .env")
@@ -52,9 +33,6 @@ def insert_document(file_name: str, fmt: str, page_count: int, owner_id: str) ->
 
 
 def set_document_status(document_id: str, status: str) -> None:
-    # No owner_id filter needed: only called from ingest_document, right
-    # after this same process already created the row (see rag.py) —
-    # there's no caller-supplied document_id here to have gotten wrong.
     get_client().table("documents").update({"status": status}).eq("id", document_id).execute()
 
 
@@ -63,7 +41,6 @@ def set_document_page_count(document_id: str, page_count: int) -> None:
 
 
 def insert_chunks(document_id: str, chunks: list[dict]) -> None:
-    """chunks: [{"content": str, "page_number": int, "embedding": list[float]}, ...]"""
     if not chunks:
         return
     rows = [{"document_id": document_id, **chunk} for chunk in chunks]
@@ -71,15 +48,6 @@ def insert_chunks(document_id: str, chunks: list[dict]) -> None:
 
 
 def similarity_search(query_embedding: list[float], document_id: str, top_k: int) -> list[dict]:
-    """
-    No owner_id parameter — callers (rag.py's answer_question/stream_answer)
-    are required to call get_document(document_id, owner_id) and confirm
-    it returns non-None *before* reaching this, so ownership is already
-    established by the time retrieval happens. Threading owner_id through
-    here too would just be a second check of the same thing, and two
-    checks that are supposed to agree are also two places to accidentally
-    let them disagree.
-    """
     result = get_client().rpc(
         "match_chunks",
         {
@@ -92,13 +60,6 @@ def similarity_search(query_embedding: list[float], document_id: str, top_k: int
 
 
 def get_document(document_id: str, owner_id: str) -> dict | None:
-    """
-    Filtered by owner_id, not just id — a document that exists but isn't
-    yours returns the same None as a document that doesn't exist at all.
-    That's deliberate: it means a wrong or guessed document_id gets a 404
-    either way, rather than a 403 that would confirm to whoever's asking
-    that the ID is real and just isn't theirs.
-    """
     result = (
         get_client()
         .table("documents")
@@ -109,6 +70,18 @@ def get_document(document_id: str, owner_id: str) -> dict | None:
         .execute()
     )
     return result.data if result else None
+
+
+def delete_document(document_id: str, owner_id: str) -> bool:
+    result = (
+        get_client()
+        .table("documents")
+        .delete()
+        .eq("id", document_id)
+        .eq("owner_id", owner_id)
+        .execute()
+    )
+    return bool(result.data)
 
 
 def list_documents(owner_id: str) -> list[dict]:
@@ -124,15 +97,6 @@ def list_documents(owner_id: str) -> list[dict]:
 
 
 def get_document_chunks(document_id: str) -> list[dict]:
-    """
-    All chunks for a document, in page order — used by quiz.py to build
-    generation context, not by the RAG chat path (which uses the
-    similarity-scored subset from match_chunks instead). No owner_id
-    filter here by design: callers (quiz.py's generate_quiz/
-    generate_flashcards) are only ever reached from routers that already
-    called get_document(document_id, owner_id) first — same pattern as
-    similarity_search.
-    """
     result = (
         get_client()
         .table("chunks")

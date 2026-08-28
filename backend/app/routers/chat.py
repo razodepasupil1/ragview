@@ -28,16 +28,6 @@ async def chat(request: ChatRequest, user_id: str = Depends(chat_rate_limit)) ->
 
 @router.post("/stream")
 async def chat_stream(request: ChatRequest, user_id: str = Depends(chat_rate_limit)) -> StreamingResponse:
-    """
-    SSE. The ownership check inside stream_answer happens before any
-    content streams, so an unauthorized request gets a clean {"type":
-    "error"} event and nothing else — not a stream that starts and then
-    cuts off, which would be a worse way to fail. Rate limiting happens
-    even earlier, as a dependency, so an over-limit request never reaches
-    this function body at all — it gets a 429 with Retry-After before any
-    connection to the LLM is attempted.
-    """
-
     async def event_stream():
         async for event in stream_answer(request.document_id, request.question, owner_id=user_id):
             yield f"data: {json.dumps(event)}\n\n"

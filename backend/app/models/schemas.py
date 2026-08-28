@@ -1,4 +1,4 @@
-"""Mirrors frontend/src/types/document.ts."""
+
 
 from datetime import datetime
 from enum import Enum

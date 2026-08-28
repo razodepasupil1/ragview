@@ -1,23 +1,14 @@
-/**
- * Sprint 3 architecture change from Sprint 1/2: the browser now calls the
- * FastAPI backend directly (via NEXT_PUBLIC_BACKEND_URL) instead of going
- * through a Next.js Server Action. Reason: streaming chat has to update
- * the UI token-by-token as it arrives, and Server Actions aren't built
- * for streaming a response back to a Client Component the way a plain
- * fetch + ReadableStream is.
- *
- * Sprint 4 addition: every call now attaches the current Supabase session's
- * access token as `Authorization: Bearer <token>`. Fetched fresh per call
- * rather than cached, since a cached token can expire mid-session and a
- * silently-expired token would just produce confusing 401s instead of
- * Supabase's client transparently refreshing it first.
- */
+
 
 import type { ApiDocument, StudyDocument } from "@/types/document";
-import { MAX_UPLOAD_SIZE_BYTES, SUPPORTED_MIME_TYPES } from "@/constants/config";
+import {
+  MAX_UPLOAD_SIZE_BYTES,
+  SUPPORTED_MIME_TYPES,
+} from "@/constants/config";
 import { createClient } from "@/lib/supabase";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8000";
+const BACKEND_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 async function authHeaders(): Promise<Record<string, string>> {
   const supabase = createClient();
@@ -38,17 +29,29 @@ function toStudyDocument(doc: ApiDocument): StudyDocument {
 }
 
 export async function listDocuments(): Promise<StudyDocument[]> {
-  const res = await fetch(`${BACKEND_URL}/documents`, { headers: await authHeaders() });
+  const res = await fetch(`${BACKEND_URL}/documents`, {
+    headers: await authHeaders(),
+  });
   if (!res.ok) throw new Error(`Failed to load documents (${res.status})`);
   const data: ApiDocument[] = await res.json();
   return data.map(toStudyDocument);
 }
 
 export async function getDocument(id: string): Promise<StudyDocument | null> {
-  const res = await fetch(`${BACKEND_URL}/documents/${id}`, { headers: await authHeaders() });
+  const res = await fetch(`${BACKEND_URL}/documents/${id}`, {
+    headers: await authHeaders(),
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Failed to load document (${res.status})`);
   return toStudyDocument(await res.json());
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  const res = await fetch(`${BACKEND_URL}/documents/${id}`, {
+    method: "DELETE",
+    headers: await authHeaders(),
+  });
+  if (!res.ok) throw new Error(`Failed to delete document (${res.status})`);
 }
 
 export interface UploadResult {
@@ -59,35 +62,56 @@ export interface UploadResult {
 
 export async function uploadDocument(file: File): Promise<UploadResult> {
   if (!(file.type in SUPPORTED_MIME_TYPES)) {
-    return { success: false, error: `Unsupported format: ${file.type || "unknown"}.` };
+    return {
+      success: false,
+      error: `Unsupported format: ${file.type || "unknown"}.`,
+    };
   }
   if (file.size > MAX_UPLOAD_SIZE_BYTES) {
-    return { success: false, error: "File is larger than the current 25MB limit." };
+    return {
+      success: false,
+      error: "File is larger than the current 25MB limit.",
+    };
   }
 
   const formData = new FormData();
   formData.append("file", file);
 
   try {
+    console.log("BACKEND_URL:", BACKEND_URL);
+    console.log("Uploading to:", `${BACKEND_URL}`);
     const res = await fetch(`${BACKEND_URL}/documents`, {
       method: "POST",
       headers: await authHeaders(),
       body: formData,
     });
+    
     if (!res.ok) {
       const body = await res.json().catch(() => null);
-      return { success: false, error: body?.detail ?? `Upload failed (${res.status})` };
+      return {
+        success: false,
+        error: body?.detail ?? `Upload failed (${res.status})`,
+      };
     }
     const data = await res.json();
     return { success: true, documentId: data.document_id };
   } catch {
-    return { success: false, error: "Couldn't reach the backend — is it running, and are you signed in?" };
+    return {
+      success: false,
+      error:
+        "Couldn't reach the backend — is it running, and are you signed in?",
+    };
   }
 }
 
 export type ChatStreamEvent =
   | { type: "content"; delta: string }
-  | { type: "done"; cited_chunk_ids: string[]; cited_pages: number[]; provider: string }
+  | {
+      type: "done";
+      cited_chunk_ids: string[];
+      cited_pages: number[];
+      provider: string;
+    }
   | { type: "error"; message: string };
 
 /**
@@ -96,7 +120,10 @@ export type ChatStreamEvent =
  * POST body (the question) and a custom Authorization header, neither
  * of which EventSource supports.
  */
-export async function* streamChat(documentId: string, question: string): AsyncGenerator<ChatStreamEvent> {
+export async function* streamChat(
+  documentId: string,
+  question: string,
+): AsyncGenerator<ChatStreamEvent> {
   const res = await fetch(`${BACKEND_URL}/chat/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
@@ -134,11 +161,17 @@ export interface QuizQuestion {
   correct_index: number;
 }
 
-export async function generateQuiz(documentId: string, numQuestions = 5): Promise<QuizQuestion[]> {
-  const res = await fetch(`${BACKEND_URL}/documents/${documentId}/quiz?num_questions=${numQuestions}`, {
-    method: "POST",
-    headers: await authHeaders(),
-  });
+export async function generateQuiz(
+  documentId: string,
+  numQuestions = 5,
+): Promise<QuizQuestion[]> {
+  const res = await fetch(
+    `${BACKEND_URL}/documents/${documentId}/quiz?num_questions=${numQuestions}`,
+    {
+      method: "POST",
+      headers: await authHeaders(),
+    },
+  );
   if (!res.ok) throw new Error(`Quiz generation failed (${res.status})`);
   const data = await res.json();
   return data.questions;
@@ -156,23 +189,34 @@ export interface Flashcard {
   next_review_date: string;
 }
 
-export async function generateFlashcards(documentId: string, numCards = 10): Promise<Flashcard[]> {
-  const res = await fetch(`${BACKEND_URL}/documents/${documentId}/flashcards?num_cards=${numCards}`, {
-    method: "POST",
-    headers: await authHeaders(),
-  });
+export async function generateFlashcards(
+  documentId: string,
+  numCards = 10,
+): Promise<Flashcard[]> {
+  const res = await fetch(
+    `${BACKEND_URL}/documents/${documentId}/flashcards?num_cards=${numCards}`,
+    {
+      method: "POST",
+      headers: await authHeaders(),
+    },
+  );
   if (!res.ok) throw new Error(`Flashcard generation failed (${res.status})`);
   const data = await res.json();
   return data.flashcards;
 }
 
 export async function getDueFlashcards(): Promise<Flashcard[]> {
-  const res = await fetch(`${BACKEND_URL}/flashcards/due`, { headers: await authHeaders() });
+  const res = await fetch(`${BACKEND_URL}/flashcards/due`, {
+    headers: await authHeaders(),
+  });
   if (!res.ok) throw new Error(`Failed to load due flashcards (${res.status})`);
   return res.json();
 }
 
-export async function reviewFlashcard(id: string, quality: number): Promise<void> {
+export async function reviewFlashcard(
+  id: string,
+  quality: number,
+): Promise<void> {
   const res = await fetch(`${BACKEND_URL}/flashcards/${id}/review`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },

@@ -1,19 +1,4 @@
-"""
-Embeddings run locally via fastembed rather than through a hosted API,
-deliberately: a document upload can generate hundreds of chunks, so this
-is the highest-volume call in the whole system. Keeping it off the
-Gemini/Groq/Cerebras free-tier budget entirely — instead of competing
-with actual chat generation for the same rate limits — matters more
-here than it would for a low-volume call.
 
-Trade-off, stated plainly: the first call downloads ~130MB of model
-weights from Hugging Face and caches them locally forever after. That
-needs normal internet access once; it does not need an API key, and it
-never rate-limits no matter how many users upload documents.
-
-EMBEDDING_DIM must match the `vector(384)` column in supabase/schema.sql
-— if you change the model, update both.
-"""
 
 from fastembed import TextEmbedding
 

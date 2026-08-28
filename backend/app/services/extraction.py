@@ -14,12 +14,7 @@ class ExtractionError(Exception):
 
 
 def extract_pages(pdf_bytes: bytes) -> list[tuple[int, str]]:
-    """
-    Returns [(page_number, text), ...], 1-indexed, skipping blank pages
-    (scanned-image pages with no text layer produce empty strings here —
-    that's the OCR gap flagged back in the format discussion, still not
-    handled, and this is where it would need to plug in).
-    """
+
     try:
         doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     except Exception as exc:
