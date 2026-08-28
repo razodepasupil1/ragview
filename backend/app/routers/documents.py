@@ -10,7 +10,7 @@ from app.services.vector_store import delete_document, get_document, list_docume
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
-_SUPPORTED_EXTENSIONS = {"pdf"}  # pptx/docx/txt/md join later
+_SUPPORTED_EXTENSIONS = {"pdf"}
 
 
 @router.get("")
@@ -60,15 +60,6 @@ class _ProcessPayload(BaseModel):
 
 @router.post("/{document_id}/process")
 async def process_document_webhook(document_id: str, payload: _ProcessPayload, authorization: str | None = Header(default=None)):
-    """
-    UNVERIFIED, part of the QStash path flagged in job_queue.py. Checks a
-    plain shared-secret bearer token, not QStash's real signed-JWT
-    verification scheme (Upstash-Signature) — implementing that correctly
-    without a real QStash account to test against would be guessing at a
-    security boundary, which is exactly the category of mistake this
-    codebase has otherwise tried hard to avoid. Upgrade this before
-    relying on it: https://upstash.com/docs/qstash/features/security
-    """
     if not settings.qstash_token or authorization != f"Bearer {settings.qstash_token}":
         raise HTTPException(401, "Invalid or missing webhook credentials")
 

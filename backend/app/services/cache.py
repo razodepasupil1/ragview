@@ -7,8 +7,6 @@ import redis.asyncio as redis
 from app.core.config import settings
 
 _TTL_SECONDS = 60 * 60 * 24 * 7  # a week — long enough to catch repeat questions
-# across a study session or several, short enough that a later document
-# re-upload / correction doesn't leave a stale answer cached indefinitely.
 
 _client: redis.Redis | None = None
 
@@ -23,8 +21,6 @@ def _get_client() -> redis.Redis | None:
 
 
 def _cache_key(document_id: str, question: str) -> str:
-    # Normalized before hashing so "What is X?" and "what is x?" share a
-    # cache entry — real users don't phrase repeat questions identically.
     normalized = " ".join(question.strip().lower().split())
     digest = hashlib.sha256(normalized.encode()).hexdigest()[:16]
     return f"chat:{document_id}:{digest}"

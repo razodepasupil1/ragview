@@ -23,9 +23,7 @@ def chunk_document(pages: list[tuple[int, str]]) -> list[dict]:
 
 
 class DocumentNotFound(Exception):
-    """Raised for a document that doesn't exist *or* isn't owned by the
-    caller — deliberately the same error either way; see get_document's
-    docstring in vector_store.py for why that's not a corner cut."""
+    pass
 
 
 def create_document_record(file_name: str, owner_id: str) -> str:
@@ -33,12 +31,6 @@ def create_document_record(file_name: str, owner_id: str) -> str:
 
 
 async def process_document(document_id: str, pdf_bytes: bytes) -> None:
-    """
-    All of it — extraction, chunking, embedding, storage — run after the
-    upload response has already been sent. This is what makes upload
-    return immediately regardless of document size, which inline
-    processing (Sprint 2-4's version) couldn't do.
-    """
     try:
         pages = extract_pages(pdf_bytes)
         vector_store.set_document_page_count(document_id, len(pages))
@@ -128,8 +120,6 @@ async def stream_answer(document_id: str, question: str, owner_id: str):
 
     cached = await cache.get_cached_answer(document_id, question)
     if cached is not None:
-        # Already-computed answer — sent as a single chunk rather than
-        # faking a token-by-token delay for something that's instant.
         yield {"type": "content", "delta": cached["answer"]}
         yield {
             "type": "done",

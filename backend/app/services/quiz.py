@@ -1,13 +1,3 @@
-"""
-Quiz and flashcard generation, plus SM-2 spaced repetition scheduling.
-
-Unlike documents/chat, quizzes are stateless — generated fresh from a
-document's content each time, not stored. Flashcards are persisted,
-because spaced repetition only means anything across sessions: the
-whole point is scheduling a *future* review, which requires state to
-still be there next time.
-"""
-
 import json
 
 from pydantic import BaseModel, Field, ValidationError
@@ -44,9 +34,6 @@ def _document_context(document_id: str) -> str:
 
 
 def _extract_json(text: str) -> dict:
-    """Models sometimes wrap JSON in a code fence or add a sentence
-    before/after despite instructions not to — take the outermost
-    {...} span rather than assuming the whole response is clean JSON."""
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end == -1:
         raise ValueError("No JSON object found in model output")
@@ -74,9 +61,6 @@ async def generate_quiz(document_id: str, num_questions: int = 5) -> QuizOut:
     try:
         return QuizOut.model_validate(_extract_json(result["content"]))
     except (ValueError, ValidationError, json.JSONDecodeError):
-        # One retry with a stricter nudge — cheap insurance against a
-        # model that ignored the format instruction the first time,
-        # without building a whole retry framework for a rare case.
         retry_prompt = prompt + [
             {"role": "user", "content": "That wasn't valid JSON matching the shape requested. Reply with ONLY the JSON object, nothing else."}
         ]
@@ -124,18 +108,7 @@ async def generate_flashcards(document_id: str, owner_id: str, num_cards: int = 
     return vector_store.insert_flashcards(rows)
 
 
-# ---------------------------------------------------------------------
-# SM-2 (SuperMemo 2) — a pure function on purpose: no I/O, no randomness,
-# so it's trivial to test exhaustively and impossible for a database
-# quirk to make it behave differently than the version that was tested.
-# ---------------------------------------------------------------------
-
 def sm2_update(quality: int, repetitions: int, ease_factor: float, interval_days: int) -> dict:
-    """
-    quality: 0-5, how well the card was recalled (standard SM-2 scale;
-    <3 counts as a lapse regardless of how close to 3 it was).
-    Returns the new {repetitions, ease_factor, interval_days}.
-    """
     if not 0 <= quality <= 5:
         raise ValueError("quality must be 0-5")
 

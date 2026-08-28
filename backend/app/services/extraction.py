@@ -1,11 +1,3 @@
-"""
-PDF-only for Sprint 2, on purpose — PPTX/DOCX extraction is Sprint 3's
-addition alongside the multi-document UI, not because it's technically
-different (python-pptx/python-docx are similarly simple), but because
-Sprint 2's job is proving the pipeline works end to end on one format
-before widening it.
-"""
-
 import pymupdf
 
 

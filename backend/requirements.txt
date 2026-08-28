@@ -5,19 +5,12 @@ pydantic==2.13.4
 pydantic-settings==2.15.0
 python-multipart==0.0.32
 
-# Sprint 2
 pymupdf==1.28.2                  # PDF text extraction
 fastembed==0.8.0                 # local embeddings — no API key, no rate limit
 langchain-text-splitters==1.1.2  # chunking
 supabase==2.31.0                 # Postgres + pgvector client
 
-# Sprint 4
 pyjwt==2.13.0                    # verifying Supabase session tokens
 
-# Sprint 5
 redis==8.1.0                     # answer cache — see app/services/cache.py for why
-                                  # the standard client, not Upstash's REST-only SDK
-
-# Sprint 3 additions (uncomment as you widen past PDF-only):
-# python-pptx==1.0.2
-# python-docx==1.1.2
+redis==8.1.0

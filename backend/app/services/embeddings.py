@@ -16,7 +16,6 @@ def _get_model() -> TextEmbedding:
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
-    """Synchronous and CPU-bound — see rag.py for how this is kept off the event loop."""
     if not texts:
         return []
     vectors = _get_model().embed(texts)

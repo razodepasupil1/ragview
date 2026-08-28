@@ -17,7 +17,7 @@ function HomeContent() {
           <h1 className="text-2xl font-semibold text-neutral-900">Study Assistant</h1>
           <p className="text-sm text-neutral-500">
             Upload your own lecture notes or slides, then ask questions about
-            them — every answer cites the page it came from.
+            them every answer cites the page it came from.
           </p>
         </div>
         <button

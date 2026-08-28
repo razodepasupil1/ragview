@@ -23,12 +23,13 @@ function DocumentChatContent() {
     }
 
     load();
-    // Async processing (Sprint 5) means "processing" can genuinely last
-    // a while now — poll instead of making someone hit refresh by hand.
-    // Stops once the doc is ready, failed, or gone.
     const interval = setInterval(() => {
       setDoc((current) => {
-        if (current && current !== "loading" && (current.status === "ready" || current.status === "failed")) {
+        if (
+          current &&
+          current !== "loading" &&
+          (current.status === "ready" || current.status === "failed")
+        ) {
           clearInterval(interval);
         } else {
           load();
@@ -54,25 +55,35 @@ function DocumentChatContent() {
           ← Documents
         </Link>
         <h1 className="truncate text-sm font-medium text-neutral-900">
-          {doc === "loading" ? "Loading…" : doc === null ? "Document not found" : doc.fileName}
+          {doc === "loading"
+            ? "Loading…"
+            : doc === null
+              ? "Document not found"
+              : doc.fileName}
         </h1>
       </header>
 
       {doc === "loading" && <div className="flex-1" />}
       {doc === null && (
         <p className="p-6 text-sm text-neutral-500">
-          This document doesn&apos;t exist, or the backend can&apos;t reach the database. Go back and try another.
+          This document doesn&apos;t exist, or the backend can&apos;t reach the
+          database. Go back and try another.
         </p>
       )}
       {doc && doc !== "loading" && doc.status === "processing" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-          <p className="text-sm text-neutral-500">Extracting and embedding your document…</p>
-          <p className="text-xs text-neutral-400">This updates automatically — no need to refresh.</p>
+          <p className="text-sm text-neutral-500">
+            Extracting and embedding your document…
+          </p>
+          <p className="text-xs text-neutral-400">
+            This updates automatically — no need to refresh.
+          </p>
         </div>
       )}
       {doc && doc !== "loading" && doc.status === "failed" && (
         <p className="p-6 text-sm text-red-600">
-          Processing failed — this can happen with scanned PDFs that have no text layer. Try a different file.
+          Processing failed — this can happen with scanned PDFs that have no
+          text layer. Try a different file.
         </p>
       )}
       {doc && doc !== "loading" && doc.status === "ready" && (

@@ -1,10 +1,3 @@
-"""
-Tries each free-tier LLM provider in order; falls through to the next on
-a rate limit instead of failing the request. Real working code, not a
-Sprint 2 stub — it's infrastructure, not the RAG feature you're meant to
-learn by building.
-"""
-
 from dataclasses import dataclass
 from typing import AsyncIterator
 
@@ -40,7 +33,6 @@ class AllProvidersExhausted(Exception):
 async def chat_completion(
     messages: list[dict], temperature: float = 0.3, response_format: dict | None = None
 ) -> dict:
-    """Returns {"content": str, "provider": str}."""
     errors: list[str] = []
 
     async with httpx.AsyncClient(timeout=30.0) as client:

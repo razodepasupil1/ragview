@@ -20,7 +20,10 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
 
-    const errorMessage = mode === "signin" ? await signIn(email, password) : await signUp(email, password);
+    const errorMessage =
+      mode === "signin"
+        ? await signIn(email, password)
+        : await signUp(email, password);
 
     setBusy(false);
     if (errorMessage) {
@@ -28,8 +31,6 @@ export default function LoginPage() {
       return;
     }
     if (mode === "signup") {
-      // Supabase's default config requires email confirmation before a
-      // session exists — signUp succeeding doesn't mean signed in yet.
       setCheckEmail(true);
       return;
     }
@@ -49,7 +50,8 @@ export default function LoginPage() {
 
       {checkEmail ? (
         <p className="rounded-md border border-neutral-200 p-4 text-sm text-neutral-700">
-          Check <strong>{email}</strong> for a confirmation link, then come back and sign in.
+          Check <strong>{email}</strong> for a confirmation link, then come back
+          and sign in.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -72,7 +74,11 @@ export default function LoginPage() {
             className="rounded-md border border-neutral-300 px-3 py-2 text-sm
               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           />
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
           <Button type="submit" disabled={busy}>
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
           </Button>
@@ -80,11 +86,16 @@ export default function LoginPage() {
       )}
 
       <button
-        onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(null); }}
+        onClick={() => {
+          setMode(mode === "signin" ? "signup" : "signin");
+          setError(null);
+        }}
         className="text-sm text-neutral-500 underline-offset-2 hover:underline
           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 rounded"
       >
-        {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+        {mode === "signin"
+          ? "Need an account? Sign up"
+          : "Already have an account? Sign in"}
       </button>
     </main>
   );

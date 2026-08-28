@@ -114,12 +114,6 @@ export type ChatStreamEvent =
     }
   | { type: "error"; message: string };
 
-/**
- * Parses a fetch() response body as Server-Sent Events. Not using the
- * browser's native EventSource here — it's GET-only, and this needs a
- * POST body (the question) and a custom Authorization header, neither
- * of which EventSource supports.
- */
 export async function* streamChat(
   documentId: string,
   question: string,

@@ -37,9 +37,6 @@ export interface QuizQuestion {
   sourceChunkId: string;
 }
 
-// Raw shapes as the FastAPI backend actually returns them (snake_case) —
-// kept separate from the camelCase types above so the mapping from one
-// to the other happens in exactly one place (lib/api.ts).
 export interface ApiDocument {
   id: string;
   file_name: string;
