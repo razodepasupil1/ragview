@@ -1,53 +1,57 @@
-# Study Assistant
+# RagView
 
-Study Assistant helps you learn from your own course material. Upload a PDF, ask questions about it, and get answers grounded in the document with page references.
+A local document study application built with Next.js, FastAPI, PostgreSQL/pgvector,
+Redis, JWT authentication, and Groq (through the OpenAI-compatible client).
 
-## What You Can Do
+## Local services
 
-- Create a private account for your study materials.
-- Upload lecture notes, reading assignments, and slide decks saved as PDFs.
-- See when a document is still being prepared.
-- Ask questions in a chat dedicated to that document.
-- See the pages used to answer each question.
-- Remove documents you no longer need.
+Install and start the Homebrew services:
 
-## Getting Started
+```bash
+./scripts/setup-local.sh
+```
 
-1. Open Study Assistant.
-2. Create an account with your email and a password, or sign in.
-3. Select a PDF and choose **Upload**.
-4. Wait for the document to finish processing.
-5. Select the document from your list.
-6. Ask a question in the chat.
+Create backend and frontend environment files:
 
-Your documents are kept separate from other users' documents. You can return to the document list at any time to open another document or remove one.
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.local.example frontend/.env.local
+```
 
-## Asking Good Questions
+Put a Groq API key in `backend/.env`, then create Python and Node environments:
 
-Study Assistant works best when your question is specific and related to the uploaded document. For example:
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cd ../frontend
+pnpm install
+```
 
-- “What are the three causes listed in this section?”
-- “Explain the difference between these two theories.”
-- “Summarize the argument on pages 4 and 5.”
-- “What evidence does the author use for this conclusion?”
+## Run
 
-Answers include page references so you can check the source in your notes.
+In two terminals:
 
-## Upload Tips
+```bash
+cd backend
+.venv/bin/python -m uvicorn app.main:app --reload --port 8000
+```
 
-- Upload a PDF with selectable text.
-- Keep each file under 25 MB.
-- Scanned PDFs made only of images may not be readable yet.
-- While a file says **Processing**, wait for it to become available before asking questions.
+```bash
+cd frontend
+pnpm dev
+```
 
-## Removing a Document
+Open http://localhost:3000. The API is available at http://127.0.0.1:8000.
 
-From the document list, select the trash icon beside a document. Confirm the deletion when asked. The document and its stored study content will be removed from your account.
+The default database URL is `postgresql://localhost/ragview`. Update `DATABASE_URL`
+in `backend/.env` if your local PostgreSQL user or database configuration differs.
+Use a long random value for `JWT_SECRET`.
 
-## Privacy
+## Stack boundaries
 
-Your account controls access to your uploaded documents. Do not upload material you are not allowed to store or share.
-
-## Current Support
-
-Study Assistant currently supports PDF files. Other formats may be supported in a future version.
+- PostgreSQL + pgvector stores documents, chunks, embeddings, flashcards, and accounts.
+- Redis caches repeated answers.
+- JWTs authenticate API requests; passwords are hashed with bcrypt.
+- Groq chat completions use the OpenAI-compatible Python client.
+- Local FastEmbed embeddings do not require an embedding API.

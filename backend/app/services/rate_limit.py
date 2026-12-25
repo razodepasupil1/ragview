@@ -4,19 +4,20 @@ from fastapi import Depends, HTTPException
 from app.core.auth import get_current_user_id
 from app.core.config import settings
 
-
 async def _check(key: str, limit: int, window_seconds: int) -> tuple[bool, int]:
-    from app.services.cache import _get_client  
+    from app.services.cache import _get_client
     client = _get_client()
     if client is None:
-        return True, 0  
-    count = await client.incr(key)
-    if count == 1:
-        await client.expire(key, window_seconds)
-        return True, window_seconds
-
-    ttl = await client.ttl(key)
-    return count <= limit, max(ttl, 0)
+        return True, 0
+    try:
+        count = await client.incr(key)
+        ttl = await client.ttl(key)
+        if ttl < 0:  # -1 = no expiry (stuck key), -2 = missing
+            await client.expire(key, window_seconds)
+            ttl = window_seconds
+        return count <= limit, ttl
+    except Exception:
+        return True, 0 
 
 
 async def chat_rate_limit(user_id: str = Depends(get_current_user_id)) -> str:

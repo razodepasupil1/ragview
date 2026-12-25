@@ -1,126 +1,61 @@
-from dataclasses import dataclass
 from typing import AsyncIterator
 
-import httpx
-import json
+from openai import AsyncOpenAI
 
 from app.core.config import settings
-
-
-@dataclass
-class Provider:
-    name: str
-    base_url: str
-    api_key: str
-    model: str
-
-
-def _providers() -> list[Provider]:
-    return [
-        Provider("gemini", "https://generativelanguage.googleapis.com/v1beta/openai",
-                  settings.gemini_api_key, "gemini-2.5-flash"),
-        Provider("groq", "https://api.groq.com/openai/v1",
-                  settings.groq_api_key, "llama-3.3-70b-versatile"),
-        Provider("cerebras", "https://api.cerebras.ai/v1",
-                  settings.cerebras_api_key, "llama-3.3-70b"),
-    ]
 
 
 class AllProvidersExhausted(Exception):
     pass
 
 
-async def chat_completion(
-    messages: list[dict], temperature: float = 0.3, response_format: dict | None = None
-) -> dict:
-    errors: list[str] = []
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        for provider in _providers():
-            if not provider.api_key:
-                continue
-
-            payload = {"model": provider.model, "messages": messages, "temperature": temperature}
-            if response_format:
-                payload["response_format"] = response_format
-
-            try:
-                response = await client.post(
-                    f"{provider.base_url}/chat/completions",
-                    headers={"Authorization": f"Bearer {provider.api_key}"},
-                    json=payload,
-                )
-                if response.status_code == 429:
-                    errors.append(f"{provider.name}: rate-limited")
-                    continue
-
-                response.raise_for_status()
-                data = response.json()
-                return {
-                    "content": data["choices"][0]["message"]["content"],
-                    "provider": provider.name,
-                }
-            except httpx.HTTPError as exc:
-                errors.append(f"{provider.name}: {exc}")
-                continue
-
-    raise AllProvidersExhausted(
-        "Every configured provider failed or is rate-limited: " + "; ".join(errors)
-        or "No provider API keys are configured — check your .env"
+def _client() -> AsyncOpenAI:
+    if not settings.groq_api_key:
+        raise AllProvidersExhausted("GROQ_API_KEY is not configured")
+    return AsyncOpenAI(
+        api_key=settings.groq_api_key,
+        base_url=settings.groq_base_url,
     )
+
+
+async def chat_completion(
+    messages: list[dict],
+    temperature: float = 0.3,
+    response_format: dict | None = None,
+) -> dict:
+    try:
+        response = await _client().chat.completions.create(
+            model=settings.groq_model,
+            messages=messages,
+            temperature=temperature,
+            response_format=response_format,
+        )
+    except Exception as exc:
+        raise AllProvidersExhausted(f"Groq request failed: {exc}") from exc
+
+    content = response.choices[0].message.content if response.choices else None
+    if not content:
+        raise AllProvidersExhausted("Groq returned an empty response")
+    return {"content": content, "provider": "groq"}
 
 
 async def stream_chat_completion(
-    messages: list[dict], temperature: float = 0.3, result_meta: dict | None = None
+    messages: list[dict],
+    temperature: float = 0.3,
+    result_meta: dict | None = None,
 ) -> AsyncIterator[str]:
-    
-    errors: list[str] = []
+    if result_meta is not None:
+        result_meta["provider"] = "groq"
 
-    for provider in _providers():
-        if not provider.api_key:
-            continue
-
-        started = False
-        try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                async with client.stream(
-                    "POST",
-                    f"{provider.base_url}/chat/completions",
-                    headers={"Authorization": f"Bearer {provider.api_key}"},
-                    json={
-                        "model": provider.model,
-                        "messages": messages,
-                        "temperature": temperature,
-                        "stream": True,
-                    },
-                ) as response:
-                    if response.status_code == 429:
-                        errors.append(f"{provider.name}: rate-limited")
-                        continue
-
-                    response.raise_for_status()
-
-                    async for line in response.aiter_lines():
-                        if not line.startswith("data: "):
-                            continue
-                        data = line[len("data: "):].strip()
-                        if data == "[DONE]":
-                            break
-                        chunk = json.loads(data)
-                        delta = chunk["choices"][0]["delta"].get("content")
-                        if delta:
-                            if not started and result_meta is not None:
-                                result_meta["provider"] = provider.name
-                            started = True
-                            yield delta
-            return  # this provider completed the response successfully
-        except httpx.HTTPError as exc:
-            if started:
-                raise  # partial content already reached the caller — don't retry
-            errors.append(f"{provider.name}: {exc}")
-            continue
-
-    raise AllProvidersExhausted(
-        "Every configured provider failed or is rate-limited: " + "; ".join(errors)
-        or "No provider API keys are configured — check your .env"
-    )
+    try:
+        stream = await _client().chat.completions.create(
+            model=settings.groq_model,
+            messages=messages,
+            temperature=temperature,
+            stream=True,
+        )
+        async for chunk in stream:
+            if chunk.choices and chunk.choices[0].delta.content:
+                yield chunk.choices[0].delta.content
+    except Exception as exc:
+        raise AllProvidersExhausted(f"Groq request failed: {exc}") from exc

@@ -11,7 +11,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [checkEmail, setCheckEmail] = useState(false);
   const { signIn, signUp } = useAuth();
   const router = useRouter();
 
@@ -30,10 +29,6 @@ export default function LoginPage() {
       setError(errorMessage);
       return;
     }
-    if (mode === "signup") {
-      setCheckEmail(true);
-      return;
-    }
     router.push("/");
   }
 
@@ -48,12 +43,6 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {checkEmail ? (
-        <p className="rounded-md border border-neutral-200 p-4 text-sm text-neutral-700">
-          Check <strong>{email}</strong> for a confirmation link, then come back
-          and sign in.
-        </p>
-      ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <input
             type="email"
@@ -83,7 +72,6 @@ export default function LoginPage() {
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
           </Button>
         </form>
-      )}
 
       <button
         onClick={() => {

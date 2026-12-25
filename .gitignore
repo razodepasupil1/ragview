@@ -1,0 +1,4 @@
+/.vscode
+frontend-build.log
+/scripts
+/backend/schema.sql

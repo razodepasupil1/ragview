@@ -1,16 +1,18 @@
-fastapi==0.141.1
-uvicorn[standard]==0.52.4
-httpx==0.28.1
-pydantic==2.13.4
-pydantic-settings==2.15.0
-python-multipart==0.0.32
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+email-validator
+python-multipart
 
-pymupdf==1.28.2                  # PDF text extraction
-fastembed==0.8.0                 # local embeddings — no API key, no rate limit
-langchain-text-splitters==1.1.2  # chunking
-supabase==2.31.0                 # Postgres + pgvector client
+pymupdf
+fastembed
+langchain-text-splitters
 
-pyjwt==2.13.0                    # verifying Supabase session tokens
+psycopg2-binary
+pgvector
 
-redis==8.1.0                     # answer cache — see app/services/cache.py for why
-redis==8.1.0
+redis
+openai
+pyjwt
+bcrypt

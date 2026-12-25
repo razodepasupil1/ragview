@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { ArrowLeft, GraduationCap, MessageSquare } from "lucide-react";
 import { getDocument } from "@/lib/api";
 import { ChatInterface } from "@/components/shared/chat-interface";
+import { StudyPanel } from "@/components/shared/study-panel";
 import { RequireAuth } from "@/components/shared/require-auth";
 import type { StudyDocument } from "@/types/document";
 
 function DocumentChatContent() {
   const params = useParams<{ id: string }>();
   const [doc, setDoc] = useState<StudyDocument | null | "loading">("loading");
+  const [tool, setTool] = useState<"chat" | "study">("chat");
 
   useEffect(() => {
     let cancelled = false;
@@ -45,22 +48,46 @@ function DocumentChatContent() {
   }, [params.id]);
 
   return (
-    <main className="mx-auto flex h-screen w-full max-w-2xl flex-col">
-      <header className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3">
+    <main className="mx-auto flex h-dvh w-full max-w-6xl flex-col bg-white">
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-neutral-200/80 bg-white/95 px-4 backdrop-blur sm:px-6">
         <Link
           href="/"
-          className="rounded-md px-2 py-1 text-sm text-neutral-500 hover:bg-neutral-100
+          aria-label="Back to documents"
+          className="flex size-9 items-center justify-center rounded-xl text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900
             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
         >
-          ← Documents
+          <ArrowLeft className="size-4" />
         </Link>
-        <h1 className="truncate text-sm font-medium text-neutral-900">
-          {doc === "loading"
-            ? "Loading…"
-            : doc === null
-              ? "Document not found"
-              : doc.fileName}
-        </h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold text-neutral-900">
+            {doc === "loading"
+              ? "Loading…"
+              : doc === null
+                ? "Document not found"
+                : doc.fileName}
+          </h1>
+          {doc && doc !== "loading" && (
+            <p className="mt-0.5 text-[11px] capitalize text-neutral-400">{doc.status}</p>
+          )}
+        </div>
+        {doc && doc !== "loading" && doc.status === "ready" && (
+          <nav className="ml-auto flex rounded-xl bg-neutral-100 p-1">
+            {(["chat", "study"] as const).map((item) => (
+              <button
+                key={item}
+                onClick={() => setTool(item)}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  tool === item
+                    ? "bg-white text-neutral-900 shadow-sm"
+                    : "text-neutral-500 hover:text-neutral-800"
+                }`}
+              >
+                {item === "chat" ? <MessageSquare className="size-3.5" /> : <GraduationCap className="size-3.5" />}
+                {item === "study" ? "Quiz & cards" : "Chat"}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
       {doc === "loading" && <div className="flex-1" />}
@@ -88,7 +115,11 @@ function DocumentChatContent() {
       )}
       {doc && doc !== "loading" && doc.status === "ready" && (
         <div className="flex-1 overflow-hidden">
-          <ChatInterface documentId={doc.id} />
+          {tool === "chat" ? (
+            <ChatInterface documentId={doc.id} />
+          ) : (
+            <StudyPanel documentId={doc.id} />
+          )}
         </div>
       )}
     </main>

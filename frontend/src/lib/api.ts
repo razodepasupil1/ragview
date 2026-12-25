@@ -5,16 +5,15 @@ import {
   MAX_UPLOAD_SIZE_BYTES,
   SUPPORTED_MIME_TYPES,
 } from "@/constants/config";
-import { createClient } from "@/lib/supabase";
+import { getStoredToken } from "@/lib/auth-context";
 
 const BACKEND_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 async function authHeaders(): Promise<Record<string, string>> {
-  const supabase = createClient();
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new Error("Not signed in");
-  return { Authorization: `Bearer ${data.session.access_token}` };
+  const token = getStoredToken();
+  if (!token) throw new Error("Not signed in");
+  return { Authorization: `Bearer ${token}` };
 }
 
 function toStudyDocument(doc: ApiDocument): StudyDocument {
@@ -113,6 +112,16 @@ export type ChatStreamEvent =
       provider: string;
     }
   | { type: "error"; message: string };
+
+export async function getChatHistory(
+  documentId: string,
+): Promise<Array<{ role: "user" | "assistant"; content: string }>> {
+  const res = await fetch(`${BACKEND_URL}/chat/history/${documentId}`, {
+    headers: await authHeaders(),
+  });
+  if (!res.ok) throw new Error(`Failed to load chat history (${res.status})`);
+  return res.json();
+}
 
 export async function* streamChat(
   documentId: string,
