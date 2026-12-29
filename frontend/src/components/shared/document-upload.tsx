@@ -36,7 +36,7 @@ export function DocumentUpload({ onUploaded }: { onUploaded?: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <label htmlFor="file" className="text-sm font-medium text-neutral-700">
-        Upload a document
+        Choose a PDF
       </label>
       <input
         ref={inputRef}
@@ -45,12 +45,13 @@ export function DocumentUpload({ onUploaded }: { onUploaded?: () => void }) {
         type="file"
         accept=".pdf"
         required
-        className="rounded-md border border-neutral-300 px-3 py-2 text-sm
-          file:mr-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5
-          file:text-sm file:font-medium hover:file:bg-neutral-200
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+        className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900
+          file:mr-3 file:rounded-lg file:border file:border-neutral-300 file:bg-white file:px-3 file:py-1.5
+          file:text-sm file:font-medium file:text-neutral-900 hover:file:bg-neutral-100 active:file:bg-neutral-200
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white
+          focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-400"
       />
-      <Button type="submit" disabled={status === "uploading"} className="self-start">
+      <Button type="submit" variant="secondary" disabled={status === "uploading"} className="self-start">
         {status === "uploading" ? "Uploading…" : "Upload"}
       </Button>
       {status === "uploading" && (

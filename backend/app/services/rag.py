@@ -61,6 +61,10 @@ def _build_prompt(question: str, chunks: list[dict], history: list[dict] | None 
     system = (
         "Answer the question using ONLY the numbered excerpts below. "
         "If the excerpts don't contain the answer, say so plainly instead of guessing. "
+        "Format the answer in clean Markdown: use short headings when useful, "
+        "separate paragraphs with blank lines, use bullets or numbered lists for multiple items, "
+        "and use fenced code blocks when code is requested. "
+        "Do not use Markdown tables unless a table is the clearest format. "
         "End your reply on its own line formatted exactly as: SOURCES: 1,3 "
         "(the excerpt numbers you actually used — omit the line if you used none)."
     )
@@ -70,15 +74,24 @@ def _build_prompt(question: str, chunks: list[dict], history: list[dict] | None 
     return messages
 
 
-def _parse_sources(text: str, chunks: list[dict]) -> tuple[str, list[str]]:
+def _parse_sources(text: str, chunks: list[dict]) -> tuple[str, list[str], dict[int, int]]:
     match = re.search(r"SOURCES:\s*([\d,\s]+)\s*$", text.strip())
-    if not match:
-        return text.strip(), []
+    answer = text[: match.start()].strip() if match else text.strip()
+    source_numbers = [
+        int(n) for n in re.findall(r"【(\d+)(?:†L\d+(?:-L\d+)?)?】", answer)
+    ]
+    if match:
+        source_numbers.extend(int(n) for n in re.findall(r"\d+", match.group(1)))
 
-    answer = text[: match.start()].strip()
-    indices = [int(n) - 1 for n in re.findall(r"\d+", match.group(1))]
-    cited_ids = [chunks[i]["id"] for i in indices if 0 <= i < len(chunks)]
-    return answer, cited_ids
+    cited_ids = []
+    source_pages = {}
+    for source_number in source_numbers:
+        index = source_number - 1
+        if 0 <= index < len(chunks):
+            chunk = chunks[index]
+            cited_ids.append(chunk["id"])
+            source_pages[source_number] = chunk["page_number"]
+    return answer, list(dict.fromkeys(cited_ids)), source_pages
 
 
 _STOP_WORDS = {
@@ -147,13 +160,14 @@ async def answer_question(
 
     messages = _build_prompt(question, chunks, history)
     result = await llm_router.chat_completion(messages)
-    answer, cited_ids = _parse_sources(result["content"], chunks)
+    answer, cited_ids, source_pages = _parse_sources(result["content"], chunks)
     cited_pages = sorted({c["page_number"] for c in chunks if c["id"] in cited_ids})
 
     response = {
         "answer": answer,
         "cited_chunk_ids": cited_ids,
         "cited_pages": cited_pages,
+        "cited_source_pages": source_pages,
         "provider": result["provider"],
     }
     await cache.set_cached_answer(document_id, question, response)
@@ -181,6 +195,7 @@ async def stream_answer(
                 "cited_pages": cached["cited_pages"],
                 "provider": cached["provider"],
                 "cached": True,
+                "cited_source_pages": cached.get("cited_source_pages", {}),
             }
             return
 
@@ -194,7 +209,13 @@ async def stream_answer(
 
     if not chunks:
         yield {"type": "content", "delta": "No content found for this document yet."}
-        yield {"type": "done", "cited_chunk_ids": [], "cited_pages": [], "provider": "n/a"}
+        yield {
+            "type": "done",
+            "cited_chunk_ids": [],
+            "cited_pages": [],
+            "cited_source_pages": {},
+            "provider": "n/a",
+        }
         return
 
     messages = _build_prompt(question, chunks, history)
@@ -209,7 +230,7 @@ async def stream_answer(
         yield {"type": "error", "message": str(exc)}
         return
 
-    answer, cited_ids = _parse_sources(full_text, chunks)
+    answer, cited_ids, source_pages = _parse_sources(full_text, chunks)
     for start in range(0, len(answer), 24):
         yield {"type": "content", "delta": answer[start:start + 24]}
 
@@ -219,6 +240,7 @@ async def stream_answer(
         "answer": answer,
         "cited_chunk_ids": cited_ids,
         "cited_pages": cited_pages,
+        "cited_source_pages": source_pages,
         "provider": result_meta.get("provider", "unknown"),
     })
 
@@ -226,5 +248,6 @@ async def stream_answer(
         "type": "done",
         "cited_chunk_ids": cited_ids,
         "cited_pages": cited_pages,
+        "cited_source_pages": source_pages,
         "provider": result_meta.get("provider", "unknown"),
     }

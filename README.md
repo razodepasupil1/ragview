@@ -48,6 +48,13 @@ The default database URL is `postgresql://localhost/ragview`. Update `DATABASE_U
 in `backend/.env` if your local PostgreSQL user or database configuration differs.
 Use a long random value for `JWT_SECRET`.
 
+If your local database already has the original one-conversation-per-document
+schema, apply the conversation migration once:
+
+```bash
+psql -d ragview -f backend/migrations/001_multiple_conversations.sql
+```
+
 ## Stack boundaries
 
 - PostgreSQL + pgvector stores documents, chunks, embeddings, flashcards, and accounts.
@@ -55,3 +62,23 @@ Use a long random value for `JWT_SECRET`.
 - JWTs authenticate API requests; passwords are hashed with bcrypt.
 - Groq chat completions use the OpenAI-compatible Python client.
 - Local FastEmbed embeddings do not require an embedding API.
+
+## Free publishing stack
+
+The recommended free-tier production stack is:
+
+- **Frontend:** Vercel free tier — Next.js hosting with automatic HTTPS.
+- **API:** Render free web service — FastAPI Docker deployment (the service sleeps after inactivity).
+- **Vector storage:** Supabase free Postgres — enable the `vector` extension and use the Supabase pooler connection string as `DATABASE_URL`. Supabase pgvector stores documents, chunks, embeddings, accounts, and flashcards.
+- **Redis:** Upstash free Redis — use its TLS Redis URL as `REDIS_URL`. Redis is optional; the app continues without it, but repeated answers are not cached.
+- **LLM:** Groq free tier — set `GROQ_API_KEY`.
+
+For a publishable deployment:
+
+1. Create a Supabase project, enable the `vector` extension, and run the SQL migrations in `backend/supabase/`.
+2. Create an Upstash Redis database and copy its TLS URL.
+3. Deploy `backend/` to Render with `render.yaml`. Set `DATABASE_URL`, `REDIS_URL`, `GROQ_API_KEY`, `CORS_ORIGINS` (your Vercel URL), `BACKEND_PUBLIC_URL`, and `QSTASH_TOKEN` if using background processing.
+4. Deploy `frontend/` to Vercel. Set `NEXT_PUBLIC_BACKEND_URL` to the Render API URL at build time.
+5. Add the Vercel URL to `CORS_ORIGINS` as a JSON array, for example `["https://ragview.vercel.app"]`.
+
+The free tiers are suitable for demos and personal use. Supabase/Upstash quotas, Render cold starts, and provider usage limits apply.

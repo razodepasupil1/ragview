@@ -25,8 +25,17 @@ export interface ChatMessage {
   role: ChatRole;
   content: string;
   citedPages: number[];
+  citedSourcePages?: Record<string, number>;
   provider?: string;
   isStreaming?: boolean;
+}
+
+export interface ConversationSummary {
+  id: string;
+  question: string;
+  answer: string;
+  status: "streaming" | "complete";
+  updatedAt?: string;
 }
 
 export interface QuizQuestion {

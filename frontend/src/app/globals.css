@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf9f7;
+  --foreground: #18181b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Avenir Next", "Avenir", "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
 }
 
 
@@ -17,8 +19,213 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Avenir Next", "Avenir", "Segoe UI", sans-serif;
+  font-feature-settings: "kern" 1, "liga" 1;
+  letter-spacing: -0.01em;
 }
+
+.monochrome-page {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(0, 0, 0, .055), transparent 34%),
+    radial-gradient(circle at 85% 85%, rgba(255, 255, 255, .95), transparent 38%);
+}
+
+.sidebar-collapsed > *:not(.sidebar-top-row) {
+  display: none;
+}
+
+html.dark .monochrome-page {
+  background:
+    radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .055), transparent 34%),
+    radial-gradient(circle at 85% 85%, rgba(0, 0, 0, .7), transparent 38%);
+}
+
+.font-display {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+html.dark {
+  --background: #0d0d10;
+  --foreground: #f4f4f5;
+  color-scheme: dark;
+}
+
+html.dark body {
+  background: #0d0d10;
+  color: #f4f4f5;
+}
+
+html.dark .font-display {
+  color: #fafafa;
+}
+
+html.dark .bg-white {
+  background-color: #18181b !important;
+}
+
+html.dark .bg-neutral-50 {
+  background-color: #141417 !important;
+}
+
+html.dark .bg-neutral-100 {
+  background-color: #27272a !important;
+}
+
+html.dark .bg-neutral-200 {
+  background-color: #3f3f46 !important;
+}
+
+html.dark .text-neutral-900,
+html.dark .text-neutral-800 {
+  color: #fafafa !important;
+}
+
+html.dark .text-neutral-700,
+html.dark .text-neutral-600 {
+  color: #d4d4d8 !important;
+}
+
+html.dark .text-neutral-500,
+html.dark .text-neutral-400 {
+  color: #a1a1aa !important;
+}
+
+html.dark .border-neutral-200,
+html.dark .border-neutral-300 {
+  border-color: #3f3f46 !important;
+}
+
+html.dark input,
+html.dark textarea {
+  background-color: #18181b;
+  color: #f4f4f5;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #71717a;
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(24, 24, 27, .95) !important;
+}
+
+.study-primary {
+  background: #171717;
+  color: #ffffff;
+}
+
+.study-primary:hover {
+  background: #404040;
+}
+
+.study-primary:active {
+  background: #262626;
+  color: #ffffff;
+}
+
+.generation-count-selected:hover,
+.generation-count-selected:active {
+  background: #171717;
+  border-color: #171717;
+  color: #ffffff;
+}
+
+.quiz-choice {
+  color: #171717;
+}
+
+.quiz-choice.text-emerald-800 {
+  color: #166534;
+}
+
+.quiz-choice.text-red-800 {
+  color: #991b1b;
+}
+
+.quiz-choice:not(.border-neutral-900):not(.border-emerald-300):not(.border-red-300) {
+  background: #ffffff;
+}
+
+.quiz-choice:not(.border-neutral-900):not(.border-emerald-300):not(.border-red-300):hover {
+  background: #f5f5f5;
+  color: #171717;
+}
+
+.quiz-choice:not(.border-neutral-900):not(.border-emerald-300):not(.border-red-300):active {
+  background: #e5e5e5;
+  color: #171717;
+}
+
+.quiz-choice.border-neutral-900:hover,
+.quiz-choice.border-neutral-900:active {
+  background: #e5e5e5;
+  color: #171717;
+}
+
+html.dark .study-primary {
+  background: #ffffff;
+  color: #171717;
+}
+
+html.dark .study-primary:hover {
+  background: #e5e5e5;
+}
+
+html.dark .study-primary:active {
+  background: #d4d4d4;
+  color: #171717;
+}
+
+html.dark .quiz-choice {
+  color: #fafafa;
+}
+
+html.dark .quiz-choice:not(.border-neutral-900):not(.border-emerald-300):not(.border-red-300) {
+  background: #18181b;
+}
+
+html.dark .quiz-choice:not(.border-neutral-900):not(.border-emerald-300):not(.border-red-300):hover {
+  background: #27272a;
+  color: #fafafa;
+}
+
+html.dark .quiz-choice:not(.border-neutral-900):not(.border-emerald-300):not(.border-red-300):active {
+  background: #3f3f46;
+  color: #fafafa;
+}
+
+html.dark .quiz-choice.border-neutral-900:hover,
+html.dark .quiz-choice.border-neutral-900:active {
+  background: #3f3f46;
+  color: #fafafa;
+}
+
+html.dark .generation-count-selected {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #171717 !important;
+}
+
+html.dark .generation-count-selected:hover,
+html.dark .generation-count-selected:active {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #171717 !important;
+}
+
+html.dark .quiz-choice.text-emerald-800 {
+  background: #14532d;
+  color: #dcfce7;
+}
+
+html.dark .quiz-choice.text-red-800 {
+  background: #7f1d1d;
+  color: #fee2e2;
+}
+
 
 @keyframes enter-up {
   from {

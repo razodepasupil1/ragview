@@ -7,9 +7,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-neutral-900 text-white hover:bg-neutral-700",
-  secondary: "bg-white text-neutral-900 border border-neutral-300 hover:bg-neutral-50",
-  ghost: "bg-transparent text-neutral-700 hover:bg-neutral-100",
+  primary: "bg-neutral-900 text-white hover:bg-neutral-700 active:bg-neutral-600",
+  secondary: "bg-white text-neutral-900 border border-neutral-300 hover:bg-neutral-50 active:bg-neutral-100",
+  ghost: "bg-transparent text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

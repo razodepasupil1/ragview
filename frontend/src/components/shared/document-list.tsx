@@ -88,12 +88,12 @@ export function DocumentList({ refreshKey }: { refreshKey: number }) {
       {documents.map((doc) => (
         <li
           key={doc.id}
-          className="flex items-center rounded-md border border-neutral-200 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
+          className="flex items-center rounded-xl border border-neutral-200 transition-colors hover:border-neutral-400 hover:bg-neutral-100"
         >
           <Link
             href={`/documents/${doc.id}`}
-            className="flex min-w-0 flex-1 items-center justify-between px-4 py-3 text-sm
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            className="flex min-w-0 flex-1 items-center justify-between px-4 py-3 text-sm active:bg-neutral-200
+              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
           >
             <span className="truncate font-medium text-neutral-900">
               {doc.fileName}
@@ -104,7 +104,7 @@ export function DocumentList({ refreshKey }: { refreshKey: number }) {
                   ? "shrink-0 text-xs text-neutral-400"
                   : doc.status === "failed"
                     ? "shrink-0 text-xs text-red-600"
-                    : "shrink-0 text-xs text-indigo-600"
+                    : "shrink-0 text-xs text-neutral-900"
               }
             >
               {doc.status !== "ready" && STATUS_LABEL[doc.status]}
@@ -116,7 +116,7 @@ export function DocumentList({ refreshKey }: { refreshKey: number }) {
             disabled={deletingId === doc.id}
             aria-label={`Delete ${doc.fileName}`}
             title="Delete document"
-            className="mr-2 shrink-0 rounded-md p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600
+            className="mr-2 shrink-0 rounded-md p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600 active:bg-red-100 active:text-red-700
               disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 aria-hidden="true" size={17} />

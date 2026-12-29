@@ -110,13 +110,18 @@ export type ChatStreamEvent =
       cited_chunk_ids: string[];
       cited_pages: number[];
       provider: string;
+      conversation_id: string;
+      cited_source_pages: Record<string, number>;
     }
   | { type: "error"; message: string };
 
 export async function getChatHistory(
   documentId: string,
+  conversationId?: string | null,
 ): Promise<Array<{ role: "user" | "assistant"; content: string }>> {
-  const res = await fetch(`${BACKEND_URL}/chat/history/${documentId}`, {
+  if (conversationId === null) return [];
+  const query = conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : "";
+  const res = await fetch(`${BACKEND_URL}/chat/history/${documentId}${query}`, {
     headers: await authHeaders(),
   });
   if (!res.ok) throw new Error(`Failed to load chat history (${res.status})`);
@@ -126,11 +131,16 @@ export async function getChatHistory(
 export async function* streamChat(
   documentId: string,
   question: string,
+  conversationId?: string | null,
 ): AsyncGenerator<ChatStreamEvent> {
   const res = await fetch(`${BACKEND_URL}/chat/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify({ document_id: documentId, question }),
+    body: JSON.stringify({
+      document_id: documentId,
+      question,
+      conversation_id: conversationId ?? null,
+    }),
   });
 
   if (!res.ok || !res.body) {
@@ -155,7 +165,32 @@ export async function* streamChat(
       if (!line) continue;
       yield JSON.parse(line.slice("data: ".length)) as ChatStreamEvent;
     }
+
   }
+}
+
+export async function listConversations(
+  documentId: string,
+): Promise<Array<{ id: string; question: string; answer: string; updated_at: string }>> {
+  const res = await fetch(`${BACKEND_URL}/chat/conversations/${documentId}`, {
+    headers: await authHeaders(),
+  });
+  if (!res.ok) throw new Error(`Failed to load conversations (${res.status})`);
+  return res.json();
+}
+
+export async function deleteConversation(
+  documentId: string,
+  conversationId: string,
+): Promise<void> {
+  const res = await fetch(
+    `${BACKEND_URL}/chat/conversations/${documentId}/${conversationId}`,
+    {
+      method: "DELETE",
+      headers: await authHeaders(),
+    },
+  );
+  if (!res.ok) throw new Error(`Failed to delete conversation (${res.status})`);
 }
 
 export interface QuizQuestion {
